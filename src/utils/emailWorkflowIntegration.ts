@@ -66,9 +66,15 @@ export const integratePaymentEmailWorkflow = async (
     const paymentType = determinePaymentType(paymentData.amount, totalServiceCost);
     
     // Prepare booking data for email
+    const customer = (Array.isArray(paymentRequest.customer) ? paymentRequest.customer[0] : paymentRequest.customer) as {
+      first_name?: string | null;
+      last_name?: string | null;
+      email?: string | null;
+    } | null | undefined;
+
     const bookingEmailData: BookingEmailData = {
-      customer_name: `${paymentRequest.customer.first_name} ${paymentRequest.customer.last_name}`,
-      customer_email: paymentRequest.customer.email,
+      customer_name: customer ? `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Customer' : 'Customer',
+      customer_email: customer?.email || '',
       service_name: paymentRequest.service_name,
       appointment_date: paymentRequest.booking_date || new Date().toLocaleDateString('en-IE'),
       appointment_time: paymentRequest.booking?.timeslot_start_time || 'To be scheduled',
@@ -148,9 +154,15 @@ export const integrateBookingCreationEmailWorkflow = async (
     }
 
     // Prepare booking data for email
+    const customer = (Array.isArray(booking.customer) ? booking.customer[0] : booking.customer) as {
+      first_name?: string | null;
+      last_name?: string | null;
+      email?: string | null;
+    } | null | undefined;
+
     const bookingEmailData: BookingEmailData = {
-      customer_name: `${booking.customer.first_name} ${booking.customer.last_name}`,
-      customer_email: booking.customer.email,
+      customer_name: customer ? `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Customer' : 'Customer',
+      customer_email: customer?.email || '',
       service_name: booking.package_name,
       appointment_date: booking.booking_date || new Date().toLocaleDateString('en-IE'),
       appointment_time: booking.timeslot_start_time || 'To be scheduled',
@@ -302,16 +314,27 @@ export const integrateAdminConfirmationEmailWorkflow = async (
       packageName: booking.package_name
     });
     
+    const customer = (Array.isArray(booking.customer) ? booking.customer[0] : booking.customer) as {
+      first_name?: string | null;
+      last_name?: string | null;
+      email?: string | null;
+      address_line_1?: string | null;
+      address_line_2?: string | null;
+      city?: string | null;
+      county?: string | null;
+      eircode?: string | null;
+    } | null | undefined;
+
     if (visitType === 'clinic') {
       locationDisplay = 'Clondalkin, Dublin 22, Ireland';
-    } else if (visitType === 'home' && booking.customer) {
+    } else if (visitType === 'home' && customer) {
       // Build full address for home visits
       const addressParts = [];
-      if (booking.customer.address_line_1) addressParts.push(booking.customer.address_line_1);
-      if (booking.customer.address_line_2) addressParts.push(booking.customer.address_line_2);
-      if (booking.customer.city) addressParts.push(booking.customer.city);
-      if (booking.customer.county) addressParts.push(booking.customer.county);
-      if (booking.customer.eircode) addressParts.push(booking.customer.eircode);
+      if (customer.address_line_1) addressParts.push(customer.address_line_1);
+      if (customer.address_line_2) addressParts.push(customer.address_line_2);
+      if (customer.city) addressParts.push(customer.city);
+      if (customer.county) addressParts.push(customer.county);
+      if (customer.eircode) addressParts.push(customer.eircode);
       locationDisplay = addressParts.length > 0 ? addressParts.join(', ') : undefined;
     }
     
@@ -324,8 +347,8 @@ export const integrateAdminConfirmationEmailWorkflow = async (
     });
 
     const bookingEmailData: BookingEmailData = {
-      customer_name: `${booking.customer.first_name} ${booking.customer.last_name}`,
-      customer_email: booking.customer.email,
+      customer_name: customer ? `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Customer' : 'Customer',
+      customer_email: customer?.email || '',
       service_name: booking.package_name,
       appointment_date: formatDateForICS(booking.booking_date),
       appointment_time: formatTimeForICS(booking.timeslot_start_time),
@@ -570,9 +593,15 @@ export const integrateBookingCancellationWorkflow = async (
     }
 
     // Prepare booking data for email
+    const customer = (Array.isArray(booking.customer) ? booking.customer[0] : booking.customer) as {
+      first_name?: string | null;
+      last_name?: string | null;
+      email?: string | null;
+    } | null | undefined;
+
     const bookingEmailData: BookingEmailData = {
-      customer_name: `${booking.customer.first_name} ${booking.customer.last_name}`,
-      customer_email: booking.customer.email,
+      customer_name: customer ? `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Customer' : 'Customer',
+      customer_email: customer?.email || '',
       service_name: booking.package_name,
       appointment_date: booking.booking_date || new Date().toLocaleDateString('en-IE'),
       appointment_time: booking.timeslot_start_time || 'To be scheduled',

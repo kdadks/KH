@@ -370,4 +370,18 @@ sequenceDiagram
 2. **Follow Instructions in [`AGENTS.md`](file:///Users/prashant/Documents/Application%20directory/KH/AGENTS.md)**: Adhere strictly to the project rules, coding standards, PII encryption directives, and build verification commands (`npx tsc --noEmit`).
 
 ---
-*Last scanned & generated: 2026-09-29*
+
+## 🔄 9. Recent System & Dependency Updates (October 2026)
+
+- **Type Safety & Data Extraction Fix (`src/utils/emailWorkflowIntegration.ts`)**:
+  - Safely unwrapped Supabase joined `customer` relational data (`Array.isArray(booking.customer) ? booking.customer[0] : booking.customer`).
+  - Resolved TypeScript errors where joined `customer` queries returned array signatures (`{ ... }[]`), preventing compilation and runtime access errors for `address_line_1`, `address_line_2`, `city`, `county`, `eircode`, `first_name`, `last_name`, and `email`.
+- **NPM Vulnerability Remediation (0 vulnerabilities)**:
+  - **`xlsx` (High Severity - Prototype Pollution & ReDoS)**: Updated to official secure SheetJS distribution `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`.
+  - **`react-router` / `react-router-dom` (Moderate Severity - Open Redirect & SSR Injection)**: Upgraded `react-router-dom` to `^7.18.4`.
+  - **`postcss-selector-parser` (Moderate Severity - Quadratic Complexity / CPU Exhaustion)**: Configured npm override to `^7.1.7` for `postcss-selector-parser`.
+  - All 13 previous vulnerabilities resolved; `npm audit` reports 0 vulnerabilities.
+
+---
+*Last updated: 2026-10-24*
+
