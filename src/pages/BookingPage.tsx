@@ -12,6 +12,7 @@ import { getCSRFToken } from '../utils/csrfProtection';
 import { createBookingWithCustomer, Customer, BookingRecord } from '../utils/customerBookingUtils';
 import { formatPrice } from '../utils/priceFormatter';
 import { PaymentRequestWithCustomer } from '../types/paymentTypes';
+import { useVisitTypeSettings, VISIT_TYPE_META } from '../utils/visitTypeSettings';
 import {
   emailValidation,
   phoneValidation,
@@ -92,12 +93,15 @@ const BookingPage: React.FC = () => {
   const [loadingNextSlot, setLoadingNextSlot] = useState(false);
   const [autoSelectTime, setAutoSelectTime] = useState<string | null>(null); // Track time to auto-select
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const { enabledVisitTypes, isVisitTypeEnabled, defaultVisitType } = useVisitTypeSettings();
   const initialVisitType = (): 'home' | 'online' | 'clinic' => {
     const param = new URLSearchParams(window.location.search).get('visitType');
-    if (param === 'home' || param === 'clinic' || param === 'online') return param;
-    return 'online';
+    if ((param === 'home' || param === 'clinic' || param === 'online') && isVisitTypeEnabled(param)) {
+      return param;
+    }
+    return defaultVisitType;
   };
-  const [visitType, setVisitType] = useState<'home' | 'online' | 'clinic'>(initialVisitType); // Default to online
+  const [visitType, setVisitType] = useState<'home' | 'online' | 'clinic'>(initialVisitType); // Default to first enabled visit type
   const [allServices, setAllServices] = useState<Service[]>([]); // Store all services
 
   // Watch the service, date, and visitType fields to trigger time slot updates
@@ -105,13 +109,20 @@ const BookingPage: React.FC = () => {
   const watchedDate = watch('date');
   const watchedEircode = watch('eircode');
 
+  // Ensure selected visitType is always enabled (e.g., if clinic is disabled)
+  useEffect(() => {
+    if (!isVisitTypeEnabled(visitType)) {
+      setVisitType(defaultVisitType);
+    }
+  }, [visitType, isVisitTypeEnabled, defaultVisitType]);
+
   // Sync visitType when URL search params change (e.g. navigating from Home Visits page)
   useEffect(() => {
     const param = searchParams.get('visitType');
-    if (param === 'home' || param === 'clinic' || param === 'online') {
+    if ((param === 'home' || param === 'clinic' || param === 'online') && isVisitTypeEnabled(param)) {
       setVisitType(param);
     }
-  }, [searchParams]);
+  }, [searchParams, isVisitTypeEnabled]);
 
   // Define resetForm with useCallback
   const resetForm = useCallback(async () => {
@@ -1464,46 +1475,32 @@ const BookingPage: React.FC = () => {
                 <label className="block text-sm font-medium text-neutral-700 mb-2">
                   Select Visit Type *
                 </label>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setVisitType('online')}
-                    className={`p-2.5 rounded-lg border-2 transition-all ${
-                      visitType === 'online'
-                        ? 'border-blue-500 bg-blue-50 text-blue-700'
-                        : 'border-gray-300 hover:border-gray-400'
-                    }`}
-                  >
-                    <div className="text-2xl mb-1">💻</div>
-                    <div className="font-medium text-sm">Online</div>
-                    <div className="text-xs text-gray-600">Virtual consultation</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVisitType('clinic')}
-                    className={`p-2.5 rounded-lg border-2 transition-all ${
-                      visitType === 'clinic'
-                        ? 'border-green-500 bg-green-50 text-green-700'
-                        : 'border-gray-300 hover:border-gray-400'
-                    }`}
-                  >
-                    <div className="text-2xl mb-1">🏥</div>
-                    <div className="font-medium text-sm">Clinic Visit</div>
-                    <div className="text-xs text-gray-600">In-person at clinic</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVisitType('home')}
-                    className={`p-2.5 rounded-lg border-2 transition-all ${
-                      visitType === 'home'
-                        ? 'border-purple-500 bg-purple-50 text-purple-700'
-                        : 'border-gray-300 hover:border-gray-400'
-                    }`}
-                  >
-                    <div className="text-2xl mb-1">🏠</div>
-                    <div className="font-medium text-sm">Home Visit</div>
-                    <div className="text-xs text-gray-600">We come to you</div>
-                  </button>
+                <div className={`grid gap-2 ${
+                  enabledVisitTypes.length === 1
+                    ? 'grid-cols-1'
+                    : enabledVisitTypes.length === 2
+                    ? 'grid-cols-2'
+                    : 'grid-cols-3'
+                }`}>
+                  {enabledVisitTypes.map((vt) => {
+                    const meta = VISIT_TYPE_META[vt];
+                    return (
+                      <button
+                        key={vt}
+                        type="button"
+                        onClick={() => setVisitType(vt)}
+                        className={`p-2.5 rounded-lg border-2 transition-all ${
+                          visitType === vt
+                            ? meta.activeBorderClass
+                            : 'border-gray-300 hover:border-gray-400'
+                        }`}
+                      >
+                        <div className="text-2xl mb-1">{meta.icon}</div>
+                        <div className="font-medium text-sm">{meta.label}</div>
+                        <div className="text-xs text-gray-600">{meta.description}</div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

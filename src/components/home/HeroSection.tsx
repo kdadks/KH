@@ -11,6 +11,7 @@ import { cancelPaymentRequest } from '../../utils/paymentCancellation';
 import { PaymentRequestWithCustomer } from '../../types/paymentTypes';
 import logger from '../../utils/logger';
 import { formatPrice } from '../../utils/priceFormatter';
+import { useVisitTypeSettings, VISIT_TYPE_META } from '../../utils/visitTypeSettings';
 import {
   emailValidation,
   phoneValidation,
@@ -103,7 +104,15 @@ const HeroSection: React.FC = () => {
   const [nextAvailableSlot, setNextAvailableSlot] = useState<{date: string, time: string, display: string} | null>(null);
   const [loadingNextSlot, setLoadingNextSlot] = useState(false);
   const [autoSelectTime, setAutoSelectTime] = useState<string | null>(null); // Track time to auto-select
-  const [visitType, setVisitType] = useState<'home' | 'online' | 'clinic'>('online'); // Default to online
+  const { enabledVisitTypes, isVisitTypeEnabled, defaultVisitType } = useVisitTypeSettings();
+  const [visitType, setVisitType] = useState<'home' | 'online' | 'clinic'>(defaultVisitType);
+
+  // Ensure selected visitType is always enabled (e.g., if clinic is disabled)
+  useEffect(() => {
+    if (!isVisitTypeEnabled(visitType)) {
+      setVisitType(defaultVisitType);
+    }
+  }, [visitType, isVisitTypeEnabled, defaultVisitType]);
 
   // Watch form fields for time slot fetching
   const watchedService = watch('service');
@@ -1098,43 +1107,31 @@ const HeroSection: React.FC = () => {
                 <label className="block text-sm font-medium text-neutral-700 mb-2">
                   Select Visit Type *
                 </label>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setVisitType('online')}
-                    className={`p-2 rounded-lg border-2 transition-all text-center ${
-                      visitType === 'online'
-                        ? 'border-blue-500 bg-blue-50 text-blue-700'
-                        : 'border-gray-300 hover:border-gray-400 text-gray-700'
-                    }`}
-                  >
-                    <div className="text-xl mb-0.5">💻</div>
-                    <div className="font-medium text-xs">Online</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVisitType('clinic')}
-                    className={`p-2 rounded-lg border-2 transition-all text-center ${
-                      visitType === 'clinic'
-                        ? 'border-green-500 bg-green-50 text-green-700'
-                        : 'border-gray-300 hover:border-gray-400 text-gray-700'
-                    }`}
-                  >
-                    <div className="text-xl mb-0.5">🏥</div>
-                    <div className="font-medium text-xs">Clinic</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVisitType('home')}
-                    className={`p-2 rounded-lg border-2 transition-all text-center ${
-                      visitType === 'home'
-                        ? 'border-purple-500 bg-purple-50 text-purple-700'
-                        : 'border-gray-300 hover:border-gray-400 text-gray-700'
-                    }`}
-                  >
-                    <div className="text-xl mb-0.5">🏠</div>
-                    <div className="font-medium text-xs">Home</div>
-                  </button>
+                <div className={`grid gap-2 ${
+                  enabledVisitTypes.length === 1
+                    ? 'grid-cols-1'
+                    : enabledVisitTypes.length === 2
+                    ? 'grid-cols-2'
+                    : 'grid-cols-3'
+                }`}>
+                  {enabledVisitTypes.map((vt) => {
+                    const meta = VISIT_TYPE_META[vt];
+                    return (
+                      <button
+                        key={vt}
+                        type="button"
+                        onClick={() => setVisitType(vt)}
+                        className={`p-2 rounded-lg border-2 transition-all text-center ${
+                          visitType === vt
+                            ? meta.activeBorderClass
+                            : 'border-gray-300 hover:border-gray-400 text-gray-700'
+                        }`}
+                      >
+                        <div className="text-xl mb-0.5">{meta.icon}</div>
+                        <div className="font-medium text-xs">{meta.shortLabel}</div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

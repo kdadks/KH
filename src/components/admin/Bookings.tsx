@@ -26,6 +26,7 @@ import moment from 'moment';
 import { BookingFormData } from './types';
 import { decryptCustomerDataForAdmin } from '../../utils/adminGdprUtils';
 import { formatPrice } from '../../utils/priceFormatter';
+import { useVisitTypeSettings } from '../../utils/visitTypeSettings';
 
 interface BookingEventResource extends BookingFormData {
   isMultiple: boolean;
@@ -172,6 +173,8 @@ export const Bookings: React.FC<BookingsProps> = ({
   
   // New booking modal states
   const [showNewBookingModal, setShowNewBookingModal] = useState(false);
+  const { defaultVisitType, isVisitTypeEnabled } = useVisitTypeSettings();
+
   const [newBookingData, setNewBookingData] = useState({
     firstName: '',
     lastName: '',
@@ -185,7 +188,7 @@ export const Bookings: React.FC<BookingsProps> = ({
     customEndTime: '',
     notes: '',
     status: 'pending',
-    visit_type: 'clinic' as 'clinic' | 'home' | 'online'
+    visit_type: defaultVisitType as 'clinic' | 'home' | 'online'
   });
 
   const [formErrors, setFormErrors] = useState<{[key: string]: string}>({});
@@ -2331,7 +2334,7 @@ export const Bookings: React.FC<BookingsProps> = ({
       customEndTime: '',
       notes: '',
       status: 'pending',
-      visit_type: 'clinic' as 'clinic' | 'home' | 'online'
+      visit_type: defaultVisitType as 'clinic' | 'home' | 'online'
     });
     setCustomerSearchQuery('');
     setCustomerSearchResults([]);
@@ -4199,9 +4202,9 @@ export const Bookings: React.FC<BookingsProps> = ({
                   onChange={(e) => handleNewBookingInputChange('visit_type', e.target.value as 'clinic' | 'home' | 'online')}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                 >
-                  <option value="clinic">🏥 Clinic Visit</option>
-                  <option value="home">🏠 Home Visit</option>
-                  <option value="online">💻 Online Session</option>
+                  <option value="clinic">🏥 Clinic Visit{!isVisitTypeEnabled('clinic') ? ' (Hidden from customers)' : ''}</option>
+                  <option value="home">🏠 Home Visit{!isVisitTypeEnabled('home') ? ' (Hidden from customers)' : ''}</option>
+                  <option value="online">💻 Online Session{!isVisitTypeEnabled('online') ? ' (Hidden from customers)' : ''}</option>
                 </select>
                 <p className="text-xs text-gray-500 mt-1">
                   {newBookingData.visit_type === 'clinic' && 'Session at KH Therapy Clinic, Dublin'}

@@ -6,12 +6,13 @@ import { Package } from '../data/packages'; // Only import the type
 import { supabase } from '../supabaseClient';
 import SEOHead from '../components/utils/SEOHead';
 import { formatPrice } from '../utils/priceFormatter';
+import { useVisitTypeSettings } from '../utils/visitTypeSettings';
 
 const ServicesPage: React.FC = () => {
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
-	const [services, setServices] = useState<Package[]>([]);
-	const [categories, setCategories] = useState<string[]>([]);
+	const { isVisitTypeEnabled } = useVisitTypeSettings();
+	const [allServices, setAllServices] = useState<Package[]>([]);
 	const [activeCategory, setActiveCategory] = useState<string>('');
 	const [loading, setLoading] = useState(true);
 
@@ -84,29 +85,34 @@ const ServicesPage: React.FC = () => {
 				};
 			}) || [];
 
-			setServices(transformedServices);
-
-			// Build tabs from unique visit_type values, in a fixed display order
-			const visitTypeOrder: Record<string, number> = { home: 0, clinic: 1, online: 2 };
-			const uniqueVisitTypes = Array.from(new Set(data?.map(s => s.visit_type).filter(Boolean)))
-				.sort((a, b) => (visitTypeOrder[a] ?? 99) - (visitTypeOrder[b] ?? 99));
-
-			// Display labels for visit types
-			const visitTypeLabel: Record<string, string> = {
-				home: 'Home',
-				clinic: 'Clinic',
-				online: 'Online',
-			};
-
-			const uniqueCategories = uniqueVisitTypes.map(vt => visitTypeLabel[vt] || vt.charAt(0).toUpperCase() + vt.slice(1));
-
-			setCategories(uniqueCategories);
+			setAllServices(transformedServices);
 		} catch (error) {
 			console.error('Error fetching services:', error);
 		} finally {
 			setLoading(false);
 		}
 	};
+
+	// Filter services by enabled visit types
+	const services = useMemo(() => {
+		return allServices.filter((s) => isVisitTypeEnabled(s.visitType || 'clinic'));
+	}, [allServices, isVisitTypeEnabled]);
+
+	// Derive category tabs from enabled services
+	const categories = useMemo(() => {
+		const visitTypeOrder: Record<string, number> = { home: 0, clinic: 1, online: 2 };
+		const uniqueVisitTypes = Array.from(
+			new Set(services.map((s) => s.visitType).filter((vt): vt is 'home' | 'online' | 'clinic' => Boolean(vt)))
+		).sort((a, b) => (visitTypeOrder[a] ?? 99) - (visitTypeOrder[b] ?? 99));
+
+		const visitTypeLabel: Record<string, string> = {
+			home: 'Home',
+			clinic: 'Clinic',
+			online: 'Online',
+		};
+
+		return uniqueVisitTypes.map((vt) => visitTypeLabel[vt] || vt.charAt(0).toUpperCase() + vt.slice(1));
+	}, [services]);
 
 	// Handle tab click with URL update
 	const handleCategoryClick = (category: string) => {

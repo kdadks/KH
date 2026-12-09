@@ -8,6 +8,7 @@ import PaymentModal from '../shared/PaymentModal';
 import { fetchServicePricing, extractNumericPrice } from '../../services/pricingService';
 import { validateNotesRealTime } from '../../utils/formValidation';
 import { formatPrice } from '../../utils/priceFormatter';
+import { useVisitTypeSettings } from '../../utils/visitTypeSettings';
 
 interface Service {
   id: number | string;
@@ -57,8 +58,13 @@ const BookingModal: React.FC<BookingModalProps> = ({
   onBookingCreated
 }) => {
   const { showError, showSuccess } = useToast();
+  const { isVisitTypeEnabled } = useVisitTypeSettings();
   const navigate = useNavigate();
-  const [services, setServices] = useState<Service[]>([]);
+  const [allServices, setAllServices] = useState<Service[]>([]);
+  const services = useMemo(
+    () => allServices.filter((s) => isVisitTypeEnabled(s.visit_type || 'clinic')),
+    [allServices, isVisitTypeEnabled]
+  );
   const [timeSlots, setTimeSlots] = useState<string[]>([]);
   const [loadingServices, setLoadingServices] = useState(true);
   const [loadingTimeSlots, setLoadingTimeSlots] = useState(false);
@@ -324,7 +330,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
             });
           }
         });
-        setServices(transformedServices);
+        setAllServices(transformedServices);
       }
     } catch (error) {
       console.error('Error fetching services:', error);

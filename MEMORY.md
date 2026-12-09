@@ -139,6 +139,7 @@ KH/
 - **Services & Pricing Management (`Services.tsx`)**:
   - Service catalog manager with price, duration, category, and visit-type configuration.
   - Real-time service activation/deactivation.
+  - **Visit Type Visibility Toggles (`visitTypeSettings.ts` & `site_settings`)**: Admin Console toggles to enable/disable individual visit types (`clinic`, `home`, `online`) across all customer-facing UIs (Booking Page, Hero Section, Services Page, Customer Portal Booking Modal) without impacting historical bookings, invoices, payments, or reports. Clinic visit type is disabled by default.
 - **Invoice & Financial Management (`InvoiceManagement.tsx`)**:
   - Automated invoice generation upon booking confirmation.
   - Manual multi-item invoice creator with subtotal, VAT calculation, and custom line items.
@@ -245,6 +246,11 @@ erdiagram
 #### 7. `gdpr_audit_log` Table
 - `id` (SERIAL PK), `admin_email` (VARCHAR), `action` (VARCHAR), `target_customer_id` (INTEGER), `ip_address` (VARCHAR), `details` (JSONB), `created_at` (TIMESTAMPTZ).
 
+#### 8. `site_settings` Table
+- `setting_key` (VARCHAR(100) PRIMARY KEY) — *e.g., `'visit_types'`*
+- `setting_value` (JSONB NOT NULL) — *e.g., `{"clinic": false, "home": true, "online": true}`*
+- `updated_at` (TIMESTAMPTZ NOT NULL DEFAULT NOW()), `updated_by` (VARCHAR(255))
+
 ---
 
 ## 🔄 5. Core Workflows & System Sequences
@@ -331,6 +337,7 @@ sequenceDiagram
 | Function Name | Description | Key Security / Operations |
 | :--- | :--- | :--- |
 | `admin-update-service.ts` | Service catalog update API for admins | Admin role check, Supabase service role key |
+| `admin-update-site-settings.ts` | Site settings & visit-type feature toggle API | Supabase service role key, validates at least 1 visit type enabled |
 | `check-payment-status.cjs` | Polls transaction status from SumUp REST API | SumUp API authentication, DB update |
 | `csrfValidation.ts` | CSRF token validation middleware | CSRF header check for state-changing calls |
 | `decrypt-data.ts` | Server-side AES-256 decryption service | `ENCRYPTION_KEY` secret isolation |

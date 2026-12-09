@@ -7,6 +7,7 @@ import {
   BookingConfirmationData 
 } from '../utils/emailUtils';
 import { PaymentRequestWithCustomer } from '../types/paymentTypes';
+import { useVisitTypeSettings } from '../utils/visitTypeSettings';
 
 interface PaymentState {
   showPayment: boolean;
@@ -18,6 +19,7 @@ interface PaymentState {
 
 const BookingForm: React.FC = () => {
   const { showSuccess, showError } = useToast();
+  const { defaultVisitType } = useVisitTypeSettings();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -52,7 +54,7 @@ const BookingForm: React.FC = () => {
         status: status,
         booking_date: new Date().toISOString().split('T')[0], // Add today's date
         appointment_date: new Date().toISOString().split('T')[0], // Add today's date
-        visit_type: 'clinic' as const // Default to clinic for simple bookings
+        visit_type: defaultVisitType // Use first enabled visit type
       };
 
       console.log('🔄 Creating booking with data:', { customerData, bookingData });
@@ -108,7 +110,7 @@ const BookingForm: React.FC = () => {
               booking_reference: booking.booking_reference || `KH-${booking.id}`,
               therapist_name: 'KH Therapy Team',
               clinic_address: 'Dublin, Ireland',
-              visit_type: 'clinic',
+              visit_type: defaultVisitType,
               special_instructions: booking.notes || 'We will contact you to schedule your appointment'
             };
 

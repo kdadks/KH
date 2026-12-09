@@ -4,6 +4,13 @@ import { Package, ServiceTimeSlot } from './types';
 import { useToast } from '../shared/toastContext';
 import { supabase } from '../../supabaseClient';
 import { updateServiceAdmin } from '../../utils/adminServiceUtils';
+import {
+  useVisitTypeSettings,
+  updateVisitTypeSettings,
+  VISIT_TYPE_ORDER,
+  VISIT_TYPE_META,
+  VisitType,
+} from '../../utils/visitTypeSettings';
 
 interface ServicesProps {
   packages: Package[];
@@ -45,6 +52,40 @@ export const Services: React.FC<ServicesProps> = ({
   const [filterVisitType, setFilterVisitType] = useState<string>('all');
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
+
+  // Visit type feature toggles
+  const { visitTypeSettings, isVisitTypeEnabled } = useVisitTypeSettings();
+  const [savingVisitType, setSavingVisitType] = useState<VisitType | null>(null);
+
+  const handleToggleVisitType = async (vt: VisitType) => {
+    const nextValue = !visitTypeSettings[vt];
+    const nextSettings = {
+      ...visitTypeSettings,
+      [vt]: nextValue,
+    };
+
+    if (!nextSettings.clinic && !nextSettings.home && !nextSettings.online) {
+      showError('Cannot Disable All', 'At least one visit type must remain enabled for customers.');
+      return;
+    }
+
+    setSavingVisitType(vt);
+    try {
+      const result = await updateVisitTypeSettings(nextSettings, 'admin');
+      if (result.success) {
+        showSuccess(
+          `${VISIT_TYPE_META[vt].label} ${nextValue ? 'Enabled' : 'Disabled'}`,
+          nextValue
+            ? `${VISIT_TYPE_META[vt].label} is now visible to customers.`
+            : `${VISIT_TYPE_META[vt].label} is now hidden from customer-facing UI.`
+        );
+      } else {
+        showError('Update Failed', result.error || 'Could not update visit type setting.');
+      }
+    } finally {
+      setSavingVisitType(null);
+    }
+  };
 
   // Helper functions for category management
   const handleCategoryToggle = (category: string, isForNew: boolean = true) => {
@@ -826,6 +867,62 @@ export const Services: React.FC<ServicesProps> = ({
             <Plus className="w-4 h-4 mr-2" />
             Add Service
           </button>
+        </div>
+      </div>
+
+      {/* Visit Type Feature Toggles */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h3 className="text-base font-semibold text-gray-900">Visit Type Availability</h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Toggle which visit types are visible to customers on the booking page, home page, services page, and customer portal. Existing bookings and reports are unaffected.
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {VISIT_TYPE_ORDER.map((vt) => {
+            const meta = VISIT_TYPE_META[vt];
+            const enabled = isVisitTypeEnabled(vt);
+            const isSaving = savingVisitType === vt;
+            return (
+              <div
+                key={vt}
+                className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
+                  enabled
+                    ? 'border-green-200 bg-green-50/40'
+                    : 'border-gray-200 bg-gray-50'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="text-xl" aria-hidden="true">{meta.icon}</span>
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-gray-900 truncate">{meta.label}</div>
+                    <div className={`text-xs ${enabled ? 'text-green-700' : 'text-gray-500'}`}>
+                      {enabled ? 'Visible to customers' : 'Hidden from UI'}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={enabled}
+                  aria-label={`Toggle ${meta.label}`}
+                  disabled={isSaving}
+                  onClick={() => handleToggleVisitType(vt)}
+                  className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                    enabled ? 'bg-green-600' : 'bg-gray-300'
+                  } ${isSaving ? 'opacity-50 cursor-wait' : ''}`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                      enabled ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
 
