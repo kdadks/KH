@@ -34,28 +34,6 @@ const ServicesPage: React.FC = () => {
 		fetchServices();
 	}, []);
 
-	// Set active category from URL parameter or default to first category
-	useEffect(() => {
-		if (categories.length === 0) return; // Wait for categories to load
-
-		const categoryParam = searchParams.get('category');
-		if (categoryParam) {
-			// Try to set category from URL
-			const categoryName = slugToCategory(categoryParam);
-			if (categories.includes(categoryName)) {
-				if (activeCategory !== categoryName) {
-					setActiveCategory(categoryName);
-				}
-				return;
-			}
-		}
-		
-		// If no URL param or invalid category, set the first category as active
-		if (!activeCategory || !categories.includes(activeCategory)) {
-			setActiveCategory(categories[0]);
-		}
-	}, [searchParams, categories]); // Removed activeCategory from dependencies to avoid loops
-
 	const fetchServices = async () => {
 		try {
 			setLoading(true);
@@ -113,6 +91,28 @@ const ServicesPage: React.FC = () => {
 
 		return uniqueVisitTypes.map((vt) => visitTypeLabel[vt] || vt.charAt(0).toUpperCase() + vt.slice(1));
 	}, [services]);
+
+	// Set active category from URL parameter or default to first category
+	useEffect(() => {
+		if (categories.length === 0) return; // Wait for categories to load
+
+		const categoryParam = searchParams.get('category');
+		if (categoryParam) {
+			// Try to set category from URL
+			const categoryName = slugToCategory(categoryParam);
+			if (categories.includes(categoryName)) {
+				if (activeCategory !== categoryName) {
+					setActiveCategory(categoryName);
+				}
+				return;
+			}
+		}
+		
+		// If no URL param or invalid category, set the first category as active
+		if (!activeCategory || !categories.includes(activeCategory)) {
+			setActiveCategory(categories[0]);
+		}
+	}, [searchParams, categories]); // Removed activeCategory from dependencies to avoid loops
 
 	// Handle tab click with URL update
 	const handleCategoryClick = (category: string) => {
